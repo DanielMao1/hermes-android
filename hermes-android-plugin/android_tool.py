@@ -302,6 +302,34 @@ def android_current_app() -> str:
         return json.dumps({"error": str(e)})
 
 
+def android_usage_stats(since: int = 0, until: int = 0) -> str:
+    """
+    Read per-app foreground usage from the device, reconstructed into a session
+    timeline plus per-app totals. App-level only (package + foreground windows);
+    no in-app content. Requires the special "Usage access" grant on the phone
+    (Settings > Apps > Special app access > Usage access); if missing, the result
+    has success=false with needsPermission=true and a settingsHint.
+
+    since/until are Unix timestamps in milliseconds. Omit both (0) for the last
+    24 hours. For "today", pass since = local midnight in ms. The OS keeps
+    detailed events for only ~7 days.
+
+    Returns JSON with: sessions [{package, label, start, end, durationMs, ongoing}],
+    byApp [{package, label, totalMs, sessions}], totalForegroundMs, sessionCount.
+    """
+    try:
+        query = []
+        if since:
+            query.append(f"since={int(since)}")
+        if until:
+            query.append(f"until={int(until)}")
+        path = "/usage" + ("?" + "&".join(query) if query else "")
+        data = _get(path)
+        return json.dumps(data)
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+
+
 def android_clipboard_read() -> str:
     """
     Read the current text content of the Android device clipboard.
@@ -1067,6 +1095,26 @@ _SCHEMAS = {
             "required": [],
         },
     },
+    "android_usage_stats": {
+        "name": "android_usage_stats",
+        "description": "Read per-app foreground usage as a session timeline (when each app was opened and for how long) plus per-app totals. App-level only, no in-app content. Requires the special 'Usage access' grant on the phone; if missing the result has needsPermission=true with a settingsHint. The OS keeps detailed events for ~7 days only.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "since": {
+                    "type": "integer",
+                    "description": "Window start, Unix ms. Omit (0) for last 24h. For 'today' pass local-midnight ms.",
+                    "default": 0,
+                },
+                "until": {
+                    "type": "integer",
+                    "description": "Window end, Unix ms. Omit (0) for now.",
+                    "default": 0,
+                },
+            },
+            "required": [],
+        },
+    },
     "android_long_press": {
         "name": "android_long_press",
         "description": "Long press a UI element to trigger context menus, text selection, or widget moving. Supports coordinates or node_id.",
@@ -1423,6 +1471,7 @@ _HANDLERS = {
     "android_clipboard_read": lambda args, **kw: android_clipboard_read(),
     "android_clipboard_write": lambda args, **kw: android_clipboard_write(**args),
     "android_notifications": lambda args, **kw: android_notifications(**args),
+    "android_usage_stats": lambda args, **kw: android_usage_stats(**args),
     "android_long_press": lambda args, **kw: android_long_press(**args),
     "android_drag": lambda args, **kw: android_drag(**args),
     "android_describe_node": lambda args, **kw: android_describe_node(**args),

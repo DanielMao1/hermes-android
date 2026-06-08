@@ -13,6 +13,7 @@ import com.hermesandroid.bridge.model.ScreenNode
 import com.hermesandroid.bridge.notification.NotificationStore
 import com.hermesandroid.bridge.service.BridgeAccessibilityService
 import com.hermesandroid.bridge.service.BridgeNotificationListener
+import com.hermesandroid.bridge.usage.UsageStatsReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -133,6 +134,16 @@ object CommandDispatcher {
             method == "GET" && path == "/apps" -> {
                 val apps = ActionExecutor.getInstalledApps()
                 mapOf("apps" to apps, "count" to apps.size) to 200
+            }
+
+            method == "GET" && path == "/usage" -> {
+                val now = System.currentTimeMillis()
+                val since = params.get("since")?.asString?.toLongOrNull() ?: (now - 24L * 60 * 60 * 1000)
+                val until = params.get("until")?.asString?.toLongOrNull() ?: now
+                val result = withContext(Dispatchers.IO) {
+                    UsageStatsReader.query(since, until)
+                }
+                result to 200
             }
 
             method == "GET" && path == "/current_app" -> {
