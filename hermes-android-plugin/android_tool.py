@@ -769,7 +769,14 @@ def android_setup(pairing_code: str) -> str:
         public_ip = _get_public_ip()
 
         # Save config to ~/.hermes/.env
-        relay_url = f"http://localhost:{port}"
+        # A port serves one protocol only, so the local tool client must speak the
+        # same scheme as the relay. When a cert is configured the relay is HTTPS, so
+        # point the tool at the domain (hairpin — the cert is valid) instead of
+        # http://localhost; otherwise stay on plain http for the local relay.
+        if os.getenv("ANDROID_RELAY_CERT"):
+            relay_url = f"https://bridge.eazyai.uk:{port}"
+        else:
+            relay_url = f"http://localhost:{port}"
         try:
             from hermes_cli.config import save_env_value
 
