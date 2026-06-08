@@ -212,6 +212,7 @@ async def _serve(state: _RelayState, ready: threading.Event) -> None:
         "/screen_hash":   "GET",
         "/location":      "GET",
         "/widgets":       "GET",
+        "/usage":        "GET",
         # POST-only
         "/tap":           "POST",
         "/tap_text":      "POST",

@@ -240,6 +240,7 @@ async def _serve(state: _RelayState, ready: threading.Event) -> None:
         "/screen_hash",
         "/location",
         "/widgets",
+        "/usage",
     ):
         app.router.add_get(path, lambda req, p=path: _handle_http(req, state, p))
 
